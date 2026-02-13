@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>决策盲区深度测评</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: linear-gradient(135deg, #FAF9F6 0%, #FFF5F2 50%, #F5F0FF 100%);
+            min-height: 100vh;
+            color: #1F1F1F;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 680px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        /* 密码验证页面 */
+        .password-page {
+            padding: 60px 20px;
+            text-align: center;
+        }
+
+        .password-card {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 24px;
+            padding: 48px 40px;
+            box-shadow: 0 8px 32px rgba(204, 120, 92, 0.12);
+        }
+
+        .lock-icon {
+            font-size: 48px;
+            margin-bottom: 24px;
+        }
+
+        h1 {
+            font-size: 28px;
+            font-weight: 700;
+            margin-bottom: 16px;
+            color: #1F1F1F;
+        }
+
+        .subtitle {
+            font-size: 16px;
+            color: #666;
+            margin-bottom: 32px;
+        }
+
+        .notice {
+            background: rgba(255, 245, 242, 0.5);
+            padding: 16px;
+            border-radius: 12px;
+            border-left: 4px solid #CC785C;
+            margin-bottom: 24px;
+            font-size: 14px;
+            color: #666;
+            text-align: left;
+        }
+
+        input {
+            width: 100%;
+            padding: 16px;
+            border: 2px solid #E5E5E5;
+            border-radius: 12px;
+            font-size: 18px;
+            text-align: center;
+            letter-spacing: 4px;
+            text-transform: uppercase;
+            transition: all 0.3s;
+            margin-bottom: 8px;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: #CC785C;
+            box-shadow: 0 0 0 3px rgba(204, 120, 92, 0.1);
+        }
+
+        .error-msg {
+            color: #d32f2f;
+            font-size: 14px;
+            margin-bottom: 16px;
+            display: none;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #CC785C 0%, #B56A4E 100%);
+            color: white;
+            border: none;
+            padding: 16px 48px;
+            font-size: 18px;
+            font-weight: 600;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s;
+            width: 100%;
+            box-shadow: 0 8px 24px rgba(204, 120, 92, 0.25);
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 32px rgba(204, 120, 92, 0.35);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-secondary {
+            background: #999;
+        }
+
+        /* 测试页面样式 */
+        .test-page {
+            display: none;
+            padding: 40px 20px;
+        }
+
+        .progress {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 24px;
+            border-radius: 16px;
+            margin-bottom: 24px;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 10px;
+            background: rgba(204, 120, 92, 0.1);
+            border-radius: 5px;
+            overflow: hidden;
+            margin-top: 12px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #CC785C 0%, #5436DA 100%);
+            transition: width 0.4s ease;
+        }
+
+        .question {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 36px;
+            margin-bottom: 24px;
+            border-radius: 20px;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
+        }
+
+        .section-tag {
+            display: inline-block;
+            background: rgba(204, 120, 92, 0.1);
+            color: #CC785C;
+            padding: 6px 16px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            margin-bottom: 16px;
+            text-transform: uppercase;
+        }
+
+        .question-text {
+            font-size: 20px;
+            font-weight: 600;
+            margin-bottom: 24px;
+            line-height: 1.5;
+        }
+
+        .option {
+            background: rgba(248, 248, 248, 0.8);
+            border: 2px solid rgba(204, 120, 92, 0.1);
+            border-radius: 14px;
+            padding: 18px 24px;
+            margin: 14px 0;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 16px;
+        }
+
+        .option:hover {
+            background: rgba(255, 245, 242, 0.9);
+            border-color: #CC785C;
+            transform: translateX(4px);
+        }
+
+        .option.selected {
+            background: rgba(255, 245, 242, 0.9);
+            border-color: #CC785C;
+            color: #CC785C;
+            font-weight: 500;
+        }
+
+        .nav-buttons {
+            display: flex;
+            gap: 12px;
+            margin-top: 24px;
+        }
+
+        .nav-buttons .btn {
+            flex: 1;
+        }
+
+        /* 报告页面 */
+        .report-page {
+            display: none;
+            padding: 40px 20px;
+        }
+
+        .report-card {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 24px;
+            padding: 48px 40px;
+            box-shadow: 0 8px 32px rgba(204, 120, 92, 0.12);
+        }
+
+        .report-badge {
+            display: inline-block;
+            background: linear-gradient(135deg, #CC785C 0%, #5436DA 100%);
+            color: white;
+            padding: 8px 24px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 24px;
+        }
+
+        .report-title {
+            font-size: 32px;
+            font-weight: 700;
+            color: #1F1F1F;
+            margin-bottom: 12px;
+            text-align: center;
+        }
+
+        .report-subtitle {
+            font-size: 18px;
+            color: #CC785C;
+            margin-bottom: 32px;
+            text-align: center;
+        }
+
+        .report-content {
+            line-height: 1.9;
+            font-size: 16px;
+            color: #333;
+        }
+
+        .report-content h2 {
+            font-size: 24px;
+            color: #1F1F1F;
+            margin: 40px 0 20px;
+            padding-bottom: 12px;
+            border-bottom: 2px solid rgba(204, 120, 92, 0.2);
+        }
+
+        .report-content h3 {
+            font-size: 20px;
+            color: #CC785C;
+            margin: 28px 0 16px;
+        }
+
+        .report-content p {
+            margin-bottom: 16px;
+        }
+
+        .report-content strong {
+            color: #CC785C;
+            font-weight: 600;
+        }
+
+        .report-content ul {
+            margin: 16px 0;
+            padding-left: 24px;
+        }
+
+        .report-content li {
+            margin-bottom: 12px;
+        }
+
+        .highlight-box {
+            background: rgba(255, 245, 242, 0.5);
+            padding: 20px 24px;
+            border-radius: 12px;
+            border-left: 4px solid #CC785C;
+            margin: 24px 0;
+        }
+
+        @media (max-width: 640px) {
+            .password-card, .report-card {
+                padding: 32px 24px;
+            }
+            .question {
+                padding: 24px;
+            }
+            .report-title {
+                font-size: 24px;
+            }
+            h1 {
+                font-size: 24px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 密码验证页面 -->
+        <div class="password-page" id="passwordPage">
+            <div class="password-card">
+                <div class="lock-icon">🔐</div>
+                <h1>欢迎来到决策盲区深度测评</h1>
+                <p class="subtitle">请输入购买后获得的访问密码</p>
+
+                <div class="notice">
+                    💡 提示:<br>
+                    • 密码为6位字母数字组合<br>
+                    • 每个密码仅可使用一次<br>
+                    • 有效期24小时
+                </div>
+
+                <input 
+                    type="text" 
+                    id="passwordInput" 
+                    placeholder="输入6位密码" 
+                    maxlength="6"
+                    onkeyup="this.value = this.value.toUpperCase()"
+                >
+                <div class="error-msg" id="errorMsg">密码错误或已使用,请检查后重试</div>
+                <button class="btn" onclick="verifyPassword()">开始测试</button>
+            </div>
+        </div>
+
+        <!-- 测试页面 -->
+        <div class="test-page" id="testPage"></div>
+
+        <!-- 报告页面 -->
+        <div class="report-page" id="reportPage"></div>
+    </div>
+
+    <script>
+        // ========================================
+        // 有效密码列表
+        // ========================================
+        var validPasswords = [
+           
+    'Z8LLBM',
+    'RU6ZR8',
+    'MZEQAK',
+    'YJEEFA',
+    'NWYBMU',
+    '9MYQCJ',
+    'AUU9UC',
+    '2E5EFR',
+    'PGQGZV',
+    '7BYPLX',
+    '83XQZN',
+    '37FW2X',
+    '2EG93G',
+    'NS7ZUD',
+    'YXFURU',
+    'T5E78A',
+    '83PZ34',
+    'J2M88F',
+    'GR9Z9B',
+    'HYHPQZ',
+    'TAVN4N',
+    'HPXBWX',
+    '38CCFP',
+    '45EYP2',
+    'EEZ9HB',
+    'X8MLZD',
+    'LFBAMM',
+    '8ZCYUR',
+    'WSMSLL',
+    'HCU3ZL',
+    'SVSD6H',
+    'J4GCM2',
+    'BQUXSD',
+    'YS994D',
+    'AF2WNU',
+    'ECKBTL',
+    'NATQMM',
+    'P6396J',
+    'EVZN2G',
+    'FSTLQA',
+    'YM7E4M',
+    '6RKJBW',
+    '8N9AZP',
+    'LR3ZHW',
+    'SQSHX5',
+    'XBL4GE',
+    'NQ92FR',
+    'VRQLPQ',
+    'TLHPED',
+    'ZN37NF',
+    'BVCX2P',
+    'DJCPQ3',
+    'WPRZVW',
+    'S3Y2ZM',
+    '3KPZVG',
+    'S2YNNT',
+    'YYP3YR',
+    'R7KFAQ',
+    'ZZ8VJX',
+    'XT6BM4',
+    'CFGDZA',
+    '636QZZ',
+    'H8XATF',
+    '7YYFN5',
+    'CG2BTW',
+    'V2BB6M',
+    '69PXVX',
+    'F6RYQH',
+    'EPNJ3S',
+    'BZZP7F',
+    'MSGVXV',
+    '7W3CEG',
+    'QJTW3G',
+    'XKHZS2',
+    '84U5JC',
+    'DMCBPM',
+    'ZT6X77',
+    'HTRJGV',
+    'TUQK9W',
+    'CVPTPP',
+    'PUBYRB',
+    '3QMXKD',
+    'XVMM6E',
+    '3K56TF',
+    '22TCSV',
+    'DYJZJ6',
+    'HLX2KS',
+    '8Q53S4',
+    'SDKR4A',
+    'UWCGHY',
+    'JLDH9G',
+    '66PBKG',
+    '93N2S8',
+    '8V3C9M',
+    'NYFQCN',
+    '3WKCNA',
+    '52K4D2',
+    'MN45N9',
+    '3EHKYZ',
+    '3SXVT6'
+
+        ];
+        
+        // ========================================
+        // 测试题数据
+        // ========================================
+        var questions = [
+            { id: 1, section: "信息获取", text: "做重要决定前,你会主动寻找反对意见吗?", options: ["A. 会——没人唱反调我不放心", "B. 看情况,紧急就算了", "C. 不太会,相信自己的判断", "D. 反对意见让我不舒服"] },
+            { id: 2, section: "信息获取", text: "面对海量信息,你通常:", options: ["A. 先搭框架,再往里填信息", "B. 先全部看完,再归纳结论", "C. 找人帮我筛选重点", "D. 凭直觉抓几条关键的"] },
+            { id: 3, section: "信息获取", text: "你更容易忽略哪类信息?", options: ["A. 长期趋势、慢变量", "B. 弱势方、局外人的看法", "C. 执行细节、具体案例", "D. 信息源头和时效性"] },
+            { id: 4, section: "经验调用", text: "遇到从没处理过的问题,你第一反应是:", options: ["A. 翻历史——以前类似情况怎么解决的?", "B. 拆本质——这问题到底属于什么类型?", "C. 问人——谁做过、谁懂?", "D. 直接试——边做边调"] },
+            { id: 5, section: "经验调用", text: "过去成功的方法,在新场景里失效了,你会:", options: ["A. 坚持——成功过总有道理", "B. 调一调再用", "C. 彻底放弃,重新想", "D. 卡住,不知道信什么"] },
+            { id: 6, section: "经验调用", text: "你怎么看别人的失败经验?", options: ["A. 认真拆解,提取可用的规则", "B. 参考,但不全信", "C. 情况不同,不太参考", "D. 只看成功经验"] },
+            { id: 7, section: "情绪介入", text: "压力大的时候做决定,你最容易:", options: ["A. 拖延——再等等", "B. 反复修改——总觉得不够完美", "C. 想快点结束,随便定了", "D. 情绪上头,理性下线"] },
+            { id: 8, section: "情绪介入", text: "如果决策关系到你在乎的人,你会:", options: ["A. 感性占上风,标准降低", "B. 刻意避嫌,反而显得冷淡", "C. 两边拉扯,反复摇摆", "D. 主动找第三方平衡"] },
+            { id: 9, section: "情绪介入", text: "面对'可能失败'的选项,你更容易:", options: ["A. 过度谨慎,错过时机", "B. 低估风险,觉得问题不大", "C. 把最坏情况想太严重", "D. 能客观评估概率"] },
+            { id: 10, section: "利益感知", text: "做决策时,你最容易下意识照顾谁的利益?", options: ["A. 自己或自己小圈子", "B. 上级、权威方", "C. 多数人、主流意见", "D. 容易被忽略的少数方"] },
+            { id: 11, section: "利益感知", text: "个人利益和组织利益冲突时,你通常是:", options: ["A. 没意识到偏了自己", "B. 明确以组织为先", "C. 努力找双赢", "D. 根本没察觉有冲突"] },
+            { id: 12, section: "利益感知", text: "你经常意识到'我的立场在影响判断'吗?", options: ["A. 经常,会主动调整", "B. 事后复盘才意识到", "C. 别人指出来才发现", "D. 不太想这个问题"] },
+            { id: 13, section: "时间感知", text: "做决定时,你更容易盯着:", options: ["A. 短期效果、马上能看见的", "B. 中期目标(1-3年)", "C. 长期愿景(5年以上)", "D. 看情况,不固定"] },
+            { id: 14, section: "时间感知", text: "面对'重要但不紧急'的事,你通常:", options: ["A. 拖到变紧急才开始", "B. 按计划推进", "C. 丢给别人处理", "D. 不是忘了就是放一边"] },
+            { id: 15, section: "时间感知", text: "回想过去的错误决策,主要原因往往是:", options: ["A. 太急,想得不够细", "B. 想太多,错过了窗口", "C. 高估了未来的变化速度", "D. 低估了长期累积的后果"] },
+            { id: 16, section: "纠偏机制", text: "别人指出你的决策漏洞,你第一反应是:", options: ["A. 认真听,追问细节", "B. 有点防御,但会消化", "C. 当场解释,为自己辩护", "D. 表面接受,内心不太信"] },
+            { id: 17, section: "纠偏机制", text: "复盘时发现自己错了,你会:", options: ["A. 公开承认,并分享教训", "B. 自己记住,下次避免", "C. 找客观原因", "D. 不太愿意再提"] },
+            { id: 18, section: "纠偏机制", text: "你身边有没有'敢跟你说真话'的人?", options: ["A. 有,至少2个", "B. 有1个", "C. 不确定他们敢不敢全说", "D. 好像没有"] }
+        ];
+
+        // ========================================
+        // 完整报告内容
+        // ========================================
+        var fullReports = {
+            architect: `<h2>一、你的决策画像</h2><p>你是典型的<strong>"框架型决策者"</strong>。</p><p>你的大脑像一位严谨的建筑师——在做任何重要决定之前,你都需要先搭好完整的框架,把所有逻辑线条理顺。这让你的决策看起来专业、有条理,别人会觉得你"想得很清楚"、"很有章法"。</p><p>但这种优势的背后,也藏着你最大的盲区:你<strong>太相信框架的力量</strong>了。</p><p>当你沉浸在"完善框架"的过程中时,那些框架以外的信息——比如直觉的提醒、弱势方的真实感受、执行过程中的突发变量——会被你的大脑自动过滤掉。</p><div class="highlight-box">💡 <strong>核心盲区</strong>:你容易在"准备"上耗费过多时间,等你觉得框架足够完美、准备足够充分时,最佳时机往往已经过去了。</div><h2>二、你的优势</h2><p>作为框架型决策者,你拥有以下显著优势:</p><ul><li><strong>系统思考能力强</strong>:你能看到问题的全局,不容易被细节迷惑</li><li><strong>决策质量高</strong>:经过深思熟虑的决定,通常逻辑严密,经得起推敲</li><li><strong>可复制性好</strong>:你的决策框架可以应用到类似问题上,效率高</li><li><strong>说服力强</strong>:清晰的逻辑结构让你在团队讨论中更有影响力</li></ul><p>在需要<strong>战略规划、系统设计、复杂分析</strong>的场景中,你往往是最可靠的决策者。</p><h2>三、你的盲区</h2><h3>盲区1:过度依赖结构化信息</h3><p>你倾向于只接收那些"能放进框架"的信息。那些模糊的、难以量化的、直觉性的信号,会被你视为"不够严谨"而忽略。</p><p>但现实是:很多重要的决策信号,恰恰是<strong>说不清但很重要</strong>的那种。比如团队的士气、市场的微妙变化、某个人眼神中的犹豫——这些都不在你的框架里,所以你看不见。</p><h3>盲区2:分析瘫痪</h3><p>你容易陷入"再想想、再完善一下"的循环。因为在你看来,框架永远可以更完美,信息永远可以更全面。</p><p>这导致你在面对<strong>需要快速响应</strong>的场景时,常常错过最佳时机。等你准备好了,窗口已经关了。</p><h3>盲区3:忽略执行中的变量</h3><p>你的框架通常基于"理想状态"——假设所有人都会按计划行动,所有变量都在掌控之中。</p><p>但执行过程中,<strong>人的情绪、突发状况、资源变化</strong>这些"框架外"的因素,往往才是决定成败的关键。</p><h2>四、容易掉坑的场景</h2><h3>场景1:创业或新项目启动</h3><p>你会花大量时间做市场调研、竞品分析、商业模式设计,试图把所有风险都想清楚。但创业的本质是<strong>在不确定中行动</strong>,过度规划会让你错过窗口期。</p><h3>场景2:人际冲突处理</h3><p>你试图用"理性沟通框架"解决情绪问题,但对方需要的可能只是被理解和接纳,而不是一个完美的解决方案。</p><h3>场景3:快速变化的市场</h3><p>当市场规则快速变化时,你还在完善旧框架,而竞争对手已经凭直觉杀进去了。</p><h3>场景4:需要创意和突破的时刻</h3><p>框架天然是基于"已知"的,它很难帮你看到"未知"的可能性。当需要<strong>跳出框架思考</strong>时,你会感到不适。</p><h3>场景5:时间紧迫的决策</h3><p>在必须立刻做决定的情况下,你会感到极度焦虑,因为"还没想清楚"。但有时候,<strong>70分的快速决策 > 95分的迟到决策</strong>。</p><h2>五、改善建议</h2><h3>建议1:设定"思考时间上限"</h3><p>给自己设定明确的deadline:这个决策,我只给自己X小时/天思考。到时间就必须做决定,哪怕框架还不完美。</p><p><strong>实操方法</strong>:用番茄钟或日历提醒,强制中断思考循环。</p><h3>建议2:刻意练习"不完美决策"</h3><p>每周找1-2个低风险的决定,<strong>故意</strong>不做详细分析,凭第一直觉快速决定。观察结果,你会发现很多时候"想不清楚"也没关系。</p><h3>建议3:在框架中加入"软信息"维度</h3><p>强制自己在每次决策时,除了硬数据,还要问:</p><ul><li>"我的直觉在说什么?"</li><li>"团队的情绪如何?"</li><li>"有没有我说不清但感觉不对的地方?"</li></ul><p>把这些也写进你的框架,让它成为必答题。</p><h3>建议4:找一个"直觉型"搭档</h3><p>在重要决策时,找一个<strong>跟你完全相反</strong>的人(比如直觉型、经验型决策者)做partner。让TA用完全不同的视角看问题,补足你的盲区。</p><h3>建议5:事后复盘"错过的时机"</h3><p>每月回顾一次:有没有因为"想太多"而错过的机会?如果重来,70分的方案是否足够?</p><p>这个复盘会帮你逐渐校准"完美"和"够用"之间的界限。</p><h2>六、写给你的话</h2><p>你的框架思维是一种珍贵的能力——在这个容易被情绪和短期诱惑左右的时代,能深度思考、系统规划的人越来越稀缺。</p><p>但请记住:<strong>框架是用来服务决策的,而不是成为决策本身</strong>。</p><p>真正的高手,不是拥有最完美的框架,而是知道何时该用框架、何时该跳出框架。</p><p>世界不会等你"准备好"。有时候,<strong>边走边调整,才是最好的框架</strong>。</p><div class="highlight-box"><strong>💪 行动起点</strong>:这周就找一个决策,给自己设定"3小时思考上限",然后强制自己做决定。观察会发生什么。</div>`,
+            
+            veteran: `<h2>一、你的决策画像</h2><p>你是<strong>"经验型决策者"</strong>。</p><p>你的大脑像一个强大的数据库,装满了"以前怎么做成功过"的案例。当面对新问题时,你的第一反应是:翻翻历史,看看类似情况是怎么解决的。</p><p>这让你在<strong>稳定环境</strong>中如鱼得水——你有底气,做事稳重,别人会觉得你"靠谱"、"有经验"。</p><p>但你的盲区也藏在这里:你<strong>太相信经验了</strong>。</p><div class="highlight-box">💡 <strong>核心盲区</strong>:你会自动把新问题套进旧模板,那些"这次可能不一样"的信号,你会下意识忽略或低估。</div><h2>二、你的优势</h2><ul><li><strong>决策速度快</strong>:在熟悉领域,你能快速识别模式,做出判断</li><li><strong>风险意识强</strong>:见过的坑多了,你知道哪些是真坑,避险能力强</li><li><strong>执行力强</strong>:不会纠结,相信"做过的事就是靠谱的"</li><li><strong>给人安全感</strong>:在团队中,你的经验让别人觉得踏实</li></ul><h2>三、你的盲区</h2><h3>盲区1:经验的惯性</h3><p>你的大脑会自动搜索"相似"的过往案例,然后套用当时的方法。但问题是:<strong>"相似"不等于"相同"</strong>。</p><p>细微的差异——比如时代背景、团队构成、资源条件——可能让过去的成功方法在新场景中完全失效。</p><h3>盲区2:对"变化"不敏感</h3><p>当外部环境快速变化时,你还在用旧地图导航。你会说"我以前就是这么做的",但时代已经变了。</p><h3>盲区3:失败后的迷茫</h3><p>当过去的方法突然不灵了,你会陷入<strong>深度困惑</strong>——因为你的决策系统高度依赖"成功经验",一旦它失效,你不知道该信什么。</p><h2>四、容易掉坑的场景</h2><h3>场景1:行业剧变</h3><p>比如互联网冲击传统行业时,你还在用"以前做生意的方法",结果被新玩家碾压。</p><h3>场景2:团队换代</h3><p>过去管理80后有效的方法,用在00后身上可能完全不work,但你还在重复旧套路。</p><h3>场景3:创新项目</h3><p>从0到1的事情,没有经验可循,你会感到极度不适,甚至倾向于放弃。</p><h2>五、改善建议</h2><h3>建议1:建立"有效期"意识</h3><p>每次套用过去经验时,问自己:这个方法的<strong>前提条件</strong>还成立吗?</p><h3>建议2:刻意学习"失败案例"</h3><p>你习惯学习成功经验,但<strong>失败经验</strong>往往更有价值——它告诉你"什么变了"。</p><h3>建议3:每年做一件"没做过的事"</h3><p>强制跳出舒适区,在没有经验的领域试错,重新训练"边做边学"的能力。</p><h3>建议4:找年轻人做导师</h3><p>向比你年轻的人学习新趋势、新工具、新思维,补足你的经验盲区。</p><h2>六、写给你的话</h2><p>经验是宝贵的财富,但<strong>执着于经验</strong>会成为枷锁。</p><p>真正的高手,不是有最多经验的人,而是<strong>知道何时用经验、何时放下经验</strong>的人。</p><p>世界在变,你也要进化。</p>`,
+            
+            empath: `<h2>一、你的决策画像</h2><p>你是<strong>"情绪型决策者"</strong>。</p><p>在你的决策系统里,<strong>感受的权重很高</strong>。你能敏锐捕捉到关系中的细微信号,做出"有温度"的决定,别人会觉得你"善解人意"、"有同理心"。</p><p>但你的盲区是:<strong>情绪会像滤镜一样,改变你看到的现实</strong>。</p><div class="highlight-box">💡 <strong>核心盲区</strong>:你在乎的人说的话,权重会自动加倍;你不舒服的信息,会被自动弱化。更危险的是,你往往意识不到这一点。</div><h2>二、你的优势</h2><ul><li><strong>共情能力强</strong>:能理解他人真实需求,做出让人舒服的决定</li><li><strong>人际敏感度高</strong>:能察觉团队氛围、关系微妙变化</li><li><strong>决策有温度</strong>:不会只看冷冰冰的数据,懂得照顾人的感受</li><li><strong>执行阻力小</strong>:因为考虑了大家的情绪,推进时更容易获得支持</li></ul><h2>三、你的盲区</h2><h3>盲区1:情绪劫持判断</h3><p>当决策关系到你在乎的人时,你的<strong>理性会大打折扣</strong>。标准会降低,风险会被忽略,只因为"不忍心"或"不想让TA失望"。</p><h3>盲区2:回避冲突</h3><p>你害怕做"让人不舒服"的决定,即使你知道那是对的。结果就是:该裁的人不裁,该拒绝的事不拒绝,问题越积越大。</p><h3>盲区3:压力下情绪失控</h3><p>在高压场景下,你容易<strong>"情绪上头,理性下线"</strong>,做出事后后悔的决定。</p><h2>四、容易掉坑的场景</h2><h3>场景1:招聘和晋升</h3><p>因为候选人"看起来很努力"、"人挺好的",就降低标准录用,结果能力不匹配,团队痛苦。</p><h3>场景2:绩效管理</h3><p>不忍心给表现差的员工打低分,结果优秀员工觉得不公平,反而流失。</p><h3>场景3:商业谈判</h3><p>对方一句"我们这么多年关系了",你就心软让步,损失了应有的利益。</p><h2>五、改善建议</h2><h3>建议1:"冷静24小时"规则</h3><p>涉及重要关系的决策,给自己24小时冷静期,等情绪平复后再决定。</p><h3>建议2:建立"决策检查清单"</h3><p>在决策前,强制自己问:</p><ul><li>"如果这个人是陌生人,我还会这样决定吗?"</li><li>"我是在避免冲突,还是真的认同这个选择?"</li><li>"3年后回看,我会后悔吗?"</li></ul><h3>建议3:找"理性搭档"</h3><p>重大决策时,找一个相对冷静、理性的人帮你把关,平衡你的情绪倾向。</p><h3>建议4:练习"有温度的拒绝"</h3><p>学会说No的同时表达理解,这样既保持边界,又不伤害关系。</p><h2>六、写给你的话</h2><p>你的共情能力是礼物,但<strong>不要让它成为负担</strong>。</p><p>照顾他人的感受很重要,但<strong>你的感受也同样重要</strong>。</p><p>真正的善良,不是永远说Yes,而是<strong>在该拒绝的时候,温柔但坚定地拒绝</strong>。</p>`,
+            
+            maverick: `<h2>一、你的决策画像</h2><p>你是<strong>"直觉型决策者"</strong>。</p><p>你的大脑像雷达,能快速捕捉到"说不清但就是不对劲"的信号。这让你<strong>决策速度很快</strong>,在信息不全的情况下也能行动,别人会觉得你"有魄力"、"敢拼"。</p><p>但你的盲区是:<strong>你太依赖"感觉"了,以至于忽略了系统性思考</strong>。</p><div class="highlight-box">💡 <strong>核心盲区</strong>:你不知道自己的直觉从哪来——是真的洞察,还是某种偏见?成功时你说是直觉准,失败时你说是运气差,但你从不知道差别在哪。</div><h2>二、你的优势</h2><ul><li><strong>行动力强</strong>:不会被分析麻痹,能在不确定中快速出手</li><li><strong>抓机会能力强</strong>:能看到别人看不到的可能性</li><li><strong>创新能力强</strong>:不受框架束缚,容易有突破性想法</li><li><strong>适应力强</strong>:在快速变化的环境中反应快</li></ul><h2>三、你的盲区</h2><h3>盲区1:无法复盘</h3><p>你说不清自己为什么做这个决定,所以也<strong>无法总结规律、提炼方法</strong>。这让你的成长高度依赖"多试多错",但很多错其实可以避免。</p><h3>盲区2:说服力弱</h3><p>当需要说服他人时,你只能说"我觉得",但说不出"为什么觉得",导致团队不信任你的判断。</p><h3>盲区3:容易自负</h3><p>当直觉对了几次后,你会过度自信,忽略理性分析,结果在某个关键决策上栽大跟头。</p><h2>四、容易掉坑的场景</h2><h3>场景1:需要说服投资人</h3><p>"我就是觉得这个能成",但说不出具体逻辑,投资人不买账。</p><h3>场景2:团队协作</h3><p>你做了决定,团队不理解,你也解释不清,导致执行混乱。</p><h3>场景3:复杂项目</h3><p>凭直觉启动,但没有系统规划,执行中问题百出。</p><h2>五、改善建议</h2><h3>建议1:事后拆解直觉</h3><p>每次凭直觉做决定后,花10分钟写下:</p><ul><li>"我当时注意到了什么信号?"</li><li>"这些信号为什么重要?"</li><li>"结果如何?我的直觉对了吗?"</li></ul><p>慢慢地,你就能<strong>把直觉转化为可复用的判断力</strong>。</p><h3>建议2:找"框架型"搭档</h3><p>你负责看方向,TA负责做规划,互补盲区。</p><h3>建议3:学会"先跟后证"</h3><p>相信直觉,但<strong>快速用数据验证</strong>。比如:我觉得这个产品会火→先做个MVP测试,而不是直接All in。</p><h2>六、写给你的话</h2><p>直觉是宝贵的能力,但<strong>纯粹的直觉是危险的</strong>。</p><p>真正的高手,不是抛弃理性,而是<strong>让直觉和理性相互验证</strong>。</p><p>你的直觉能帮你看到方向,但你需要学会<strong>把"感觉"翻译成"逻辑"</strong>,这样才能带着团队一起走向那个方向。</p>`,
+            
+            diplomat: `<h2>一、你的决策画像</h2><p>你是<strong>"共识型决策者"</strong>。</p><p>在你的决策系统里,<strong>他人的看法权重很高</strong>。你会主动收集意见、寻求平衡,这让你的决定通常能获得支持,别人会觉得你"成熟"、"圆融"、"懂政治"。</p><p>但你的盲区是:<strong>你太在意共识了,以至于会被多数意见绑架</strong>。</p><div class="highlight-box">💡 <strong>核心盲区</strong>:那些"少数但正确"的声音,那些"不受欢迎但必要"的选择,你会下意识回避。你害怕成为"那个不合群的人"。</div><h2>二、你的优势</h2><ul><li><strong>执行阻力小</strong>:因为照顾了大家意见,推进时更顺畅</li><li><strong>人际关系好</strong>:不会轻易得罪人,在组织中如鱼得水</li><li><strong>信息全面</strong>:善于倾听,能听到多元声音</li><li><strong>团队凝聚力强</strong>:大家觉得"被尊重",愿意配合</li></ul><h2>三、你的盲区</h2><h3>盲区1:随大流</h3><p>即使你隐约觉得不对,但"大家都这么说",你就说服自己"应该没错"。结果就是:<strong>集体踩坑</strong>。</p><h3>盲区2:失去原则</h3><p>为了维持表面和谐,你会<strong>放弃核心原则</strong>。事后才发现,代价太大。</p><h3>盲区3:忽略少数派</h3><p>那些不合群的、批评的、质疑的声音,往往才是<strong>最有价值的预警信号</strong>。但你会觉得"TA总是唱反调",自动过滤掉。</p><h2>四、容易掉坑的场景</h2><h3>场景1:投资决策</h3><p>"大家都在投这个赛道",你也跟进,结果成了泡沫的接盘侠。</p><h3>场景2:组织改革</h3><p>明知道某些人/流程有问题,但因为"怕得罪人"、"怕冲突",一拖再拖,最后问题爆发。</p><h3>场景3:战略方向</h3><p>为了让所有部门都满意,做了一个"大而全"的方案,结果什么都没做好。</p><h2>五、改善建议</h2><h3>建议1:主动找"唱反调"的人</h3><p>在做重要决策前,刻意找那些<strong>总是批评你</strong>的人,听听TA的意见。往往那才是盲区所在。</p><h3>建议2:区分"共识"和"从众"</h3><p>真正的共识,是<strong>基于理性讨论后的一致</strong>;从众,是懒得思考,随大流。</p><p>问自己:这个"共识",是大家真的想清楚了,还是只是没人敢反对?</p><h3>建议3:定期做"不受欢迎"的决定</h3><p>每季度至少做一个<strong>正确但不受欢迎</strong>的决定,练习"坚守原则"的能力。</p><h3>建议4:写下你的"不可妥协清单"</h3><p>哪些事是<strong>无论如何不能让步</strong>的?提前想清楚,当压力来临时,才不会临时动摇。</p><h2>六、写给你的话</h2><p>寻求共识是美德,但<strong>盲目追求共识是弱点</strong>。</p><p>真正的领导力,不是让所有人都高兴,而是<strong>在该坚持的时候,敢于承受不被理解</strong>。</p><p>记住:有时候,<strong>孤独的正确 > 热闹的错误</strong>。</p>`,
+            
+            navigator: `<h2>一、你的决策画像</h2><p>你是<strong>"系统型决策者"</strong>——18道题里表现最均衡的类型。</p><p>你能在框架、经验、情绪、直觉之间灵活切换,知道什么时候该用哪种模式。你有意识监控自己的盲区,身边有能说真话的人,愿意承认错误并复盘。</p><p>但这不意味着你没有盲区。</p><div class="highlight-box">💡 <strong>核心盲区</strong>:你的盲区恰恰在于——你可能<strong>过度理性</strong>了。你习惯把所有决策都拆解、分析、优化,有时会忽略那些"说不清但很重要"的直觉信号。</div><h2>二、你的优势</h2><ul><li><strong>决策质量高</strong>:综合多个维度,少有明显失误</li><li><strong>适应性强</strong>:能根据场景切换决策模式</li><li><strong>自我迭代能力强</strong>:能从错误中学习,持续进化</li><li><strong>信任度高</strong>:别人觉得你"靠谱"、"成熟"</li></ul><h2>三、你的盲区</h2><h3>盲区1:过度优化</h3><p>你总想"再完善一下",结果<strong>错过最佳时机</strong>。95分的迟到决策,不如80分的及时决策。</p><h3>盲区2:忽略直觉</h3><p>当你的直觉和理性分析矛盾时,你倾向于<strong>压制直觉</strong>。但有时候,直觉是大脑整合了大量隐性信息后的判断,比理性更准。</p><h3>盲区3:隐性焦虑</h3><p>对自己要求高,这让你容易陷入<strong>"表面掌控,内心消耗"</strong>的状态。别人觉得你很稳,但你自己知道,你一直在绷着。</p><h2>四、容易掉坑的场景</h2><h3>场景1:需要快速出手的机会</h3><p>你还在"全面分析",竞争对手已经杀进去了。</p><h3>场景2:创意和突破</h3><p>过于理性,会<strong>杀死灵感</strong>。有些创新,就是需要"不讲道理"地试一试。</p><h3>场景3:长期高强度工作</h3><p>你能扛,但<strong>身体和心理</strong>会慢慢累积损耗,某天突然崩溃。</p><h2>五、改善建议</h2><h3>建议1:给"直觉"留空间</h3><p>每周至少有一个决定,<strong>不做分析,直接凭感觉</strong>。观察结果,训练对直觉的信任。</p><h3>建议2:接受"够好"就行</h3><p>不是所有决策都需要95分,很多时候,70分就够了。学会<strong>区分"关键决策"和"常规决策"</strong>。</p><h3>建议3:定期"断电"</h3><p>每月至少有1-2天,<strong>完全不思考工作</strong>。让大脑休息,才能持续高质量决策。</p><h3>建议4:找个"疯狂"的朋友</h3><p>身边需要有一个<strong>不那么理性</strong>的人,提醒你:生活不只是优化,还有crazy和fun。</p><h2>六、写给你的话</h2><p>你已经是很优秀的决策者了。</p><p>但请记住:<strong>人生不是优化游戏</strong>。</p><p>有时候,那些"不够理性"的决定——辞职去旅行、凭感觉谈恋爱、做点疯狂的事——才是让生命真正丰盛的东西。</p><p>放下一点控制感,<strong>拥抱一点不确定性</strong>,你会发现:失控,也很美。</p>`
+        };
+
+        var currentQ = 0;
+        var answers = {};
+        var usedPasswords = JSON.parse(localStorage.getItem('usedPasswords') || '{}');
+
+        // ========================================
+        // 密码验证
+        // ========================================
+        function verifyPassword() {
+            var password = document.getElementById('passwordInput').value.trim().toUpperCase();
+            var errorMsg = document.getElementById('errorMsg');
+            
+            if (!password || password.length !== 6) {
+                errorMsg.textContent = '请输入6位密码';
+                errorMsg.style.display = 'block';
+                return;
+            }
+
+            // 检查密码是否在有效列表中
+            if (validPasswords.indexOf(password) === -1) {
+                errorMsg.textContent = '密码错误,请检查后重试';
+                errorMsg.style.display = 'block';
+                return;
+            }
+
+            // 检查密码是否已使用
+            if (usedPasswords[password]) {
+                var usedTime = new Date(usedPasswords[password]);
+                var now = new Date();
+                var hoursPassed = (now - usedTime) / (1000 * 60 * 60);
+                
+                if (hoursPassed < 24) {
+                    errorMsg.textContent = '此密码已使用,请联系客服';
+                    errorMsg.style.display = 'block';
+                    return;
+                }
+            }
+
+            // 记录密码使用
+            usedPasswords[password] = new Date().toISOString();
+            localStorage.setItem('usedPasswords', JSON.stringify(usedPasswords));
+
+            // 进入测试
+            document.getElementById('passwordPage').style.display = 'none';
+            document.getElementById('testPage').style.display = 'block';
+            currentQ = 1;
+            renderTest();
+        }
+
+        // ========================================
+        // 测试页面渲染
+        // ========================================
+        function renderTest() {
+            var q = questions[currentQ - 1];
+            var percent = Math.round((currentQ / 18) * 100);
+            var optionsHtml = '';
+            
+            for (var i = 0; i < q.options.length; i++) {
+                var selected = answers[q.id] === i ? 'selected' : '';
+                optionsHtml += '<div class="option ' + selected + '" onclick="selectOption(' + q.id + ', ' + i + ')">' + q.options[i] + '</div>';
+            }
+
+            var html = '<div class="progress">' +
+                '<div style="display:flex; justify-content:space-between; margin-bottom:10px; font-size:14px; color:#666;">' +
+                '<span>第 ' + currentQ + ' / 18 题</span><span>' + percent + '%</span></div>' +
+                '<div class="progress-bar"><div class="progress-fill" style="width:' + percent + '%"></div></div></div>' +
+                '<div class="question">' +
+                '<div class="section-tag">' + q.section + '</div>' +
+                '<div class="question-text">' + q.text + '</div>' +
+                optionsHtml +
+                '</div>' +
+                '<div class="nav-buttons">' +
+                '<button class="btn btn-secondary" onclick="prevQuestion()" ' + (currentQ === 1 ? 'disabled' : '') + '>上一题</button>' +
+                '<button class="btn" onclick="nextQuestion()" ' + (answers[q.id] == null ? 'disabled' : '') + '>' +
+                (currentQ === 18 ? '查看完整报告' : '下一题') + '</button></div>';
+
+            document.getElementById('testPage').innerHTML = html;
+        }
+
+        function selectOption(qid, idx) {
+            answers[qid] = idx;
+            renderTest();
+        }
+
+        function prevQuestion() {
+            if (currentQ > 1) {
+                currentQ--;
+                renderTest();
+            }
+        }
+
+        function nextQuestion() {
+            if (currentQ < 18) {
+                currentQ++;
+                renderTest();
+            } else {
+                showReport();
+            }
+        }
+
+        // ========================================
+        // 计算结果
+        // ========================================
+        function calculateResult() {
+            var scores = { framework: 0, experience: 0, emotion: 0, intuition: 0, consensus: 0, balance: 0 };
+            
+            if (answers[2] === 0) scores.framework += 3;
+            if (answers[2] === 3) scores.intuition += 3;
+            if (answers[4] === 0) scores.experience += 3;
+            if (answers[5] === 0) scores.experience += 3;
+            if (answers[8] === 0) scores.emotion += 3;
+            if (answers[7] === 3) scores.emotion += 3;
+            if (answers[10] === 2) scores.consensus += 3;
+            if (answers[12] === 0) scores.balance += 3;
+            if (answers[16] === 0) scores.balance += 3;
+            if (answers[17] === 0) scores.balance += 2;
+            if (answers[18] === 0) scores.balance += 2;
+            
+            var maxScore = Math.max(scores.framework, scores.experience, scores.emotion, scores.intuition, scores.consensus, scores.balance);
+            
+            if (scores.balance >= 10) return 'navigator';
+            if (scores.framework === maxScore) return 'architect';
+            if (scores.experience === maxScore) return 'veteran';
+            if (scores.emotion === maxScore) return 'empath';
+            if (scores.intuition === maxScore) return 'maverick';
+            if (scores.consensus === maxScore) return 'diplomat';
+            return 'architect';
+        }
+
+        // ========================================
+        // 显示报告
+        // ========================================
+        function showReport() {
+            var resultType = calculateResult();
+            var typeNames = {
+                architect: '框架型决策者',
+                veteran: '经验型决策者',
+                empath: '情绪型决策者',
+                maverick: '直觉型决策者',
+                diplomat: '共识型决策者',
+                navigator: '系统型决策者'
+            };
+            var typeSubtitles = {
+                architect: 'The Architect',
+                veteran: 'The Veteran',
+                empath: 'The Empath',
+                maverick: 'The Maverick',
+                diplomat: 'The Diplomat',
+                navigator: 'The Navigator'
+            };
+
+            var html = '<div class="report-card">' +
+                '<div style="text-align:center;"><div class="report-badge">✨ 你的完整报告</div></div>' +
+                '<div class="report-title">' + typeNames[resultType] + '</div>' +
+                '<div class="report-subtitle">' + typeSubtitles[resultType] + '</div>' +
+                '<div class="report-content">' + fullReports[resultType] + '</div>' +
+                '<div style="text-align:center; margin-top:48px; padding-top:32px; border-top:2px solid rgba(204,120,92,0.1);">' +
+                '<p style="color:#666; font-size:14px;">感谢你的信任 💝</p>' +
+                '<p style="color:#999; font-size:13px; margin-top:8px;">有任何疑问请联系客服</p>' +
+                '</div></div>';
+
+            document.getElementById('testPage').style.display = 'none';
+            document.getElementById('reportPage').innerHTML = html;
+            document.getElementById('reportPage').style.display = 'block';
+        }
+    </script>
+</body>
+</html>
